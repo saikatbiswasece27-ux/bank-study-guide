@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Beyond IBPS PO & Clerk — Smart Study Hub & Exam Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Beyond IBPS PO & Clerk — Smart Study Hub & Auto-Sync Exam Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -18,46 +18,59 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
     .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 6px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: fadeSlideUp 0.2s ease-out forwards; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
-  <!-- Top Urgent Alert Bar -->
-  <aside aria-label="Urgent Notification" class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 font-semibold px-4 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-md flex items-center justify-center gap-2">
-    <span class="inline-flex items-center justify-center bg-slate-950 text-amber-400 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Urgent</span>
-    <span>SBI Clerk 2026 window closes <strong>31 August 2026</strong> (9,766 vacancies).</span>
-    <a href="https://sbi.co.in/web/careers" target="_blank" class="underline underline-offset-2 hover:text-white transition-colors ml-1">Apply on Portal &rarr;</a>
+  <!-- Dynamic Top Urgent Alert Bar (Auto-updates to soonest upcoming exam) -->
+  <aside id="urgentAlertBar" aria-label="Urgent Notification" class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 font-semibold px-4 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-md flex flex-wrap items-center justify-center gap-2">
+    <span class="inline-flex items-center justify-center bg-slate-950 text-amber-400 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Upcoming</span>
+    <span id="urgentAlertText">Loading upcoming exam schedule...</span>
+    <a id="urgentAlertLink" href="https://www.ibps.in" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-white transition-colors ml-1">Official Portal &rarr;</a>
   </aside>
 
   <!-- Sticky Navbar -->
-  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-8 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center font-display font-bold text-white shadow-lg shadow-indigo-500/20">
+  <header class="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md sticky top-9 sm:top-8 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 w-9 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center font-display font-bold text-white shadow-lg shadow-indigo-500/20">
           EX
         </div>
-        <div>
-          <span class="font-display font-bold text-base tracking-tight text-white block leading-tight">Beyond IBPS Study Hub</span>
-          <span class="text-[11px] text-slate-400 block leading-tight">Parallel Bank, Insurance & Regulatory Prep</span>
+        <div class="truncate">
+          <span class="font-display font-bold text-base tracking-tight text-white block leading-tight truncate">Beyond IBPS Study Hub</span>
+          <span class="text-[11px] text-slate-400 block leading-tight truncate">Parallel Bank, Insurance & Regulatory Prep</span>
         </div>
       </div>
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300">
         <a href="#timers" class="hover:text-indigo-400 transition-colors">Exam Timers</a>
-        <a href="#ai-hub" class="hover:text-indigo-400 transition-colors">AI Study Assistant</a>
-        <a href="#focus-hub" class="hover:text-indigo-400 transition-colors">Pomodoro Focus</a>
-        <a href="#syllabus" class="hover:text-indigo-400 transition-colors">Syllabus Tracker</a>
+        <a href="#ai-hub" class="hover:text-indigo-400 transition-colors">Practice Drills</a>
+        <a href="#focus-hub" class="hover:text-indigo-400 transition-colors">Pomodoro</a>
+        <a href="#syllabus" class="hover:text-indigo-400 transition-colors">Syllabus</a>
         <a href="#directory" class="hover:text-indigo-400 transition-colors">Exam Guide</a>
       </nav>
-      <a href="#ai-hub" class="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow transition">
-        Practice AI Mock
-      </a>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-300 bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-700/50 rounded-lg transition">
+          <span class="h-2 w-2 rounded-full bg-emerald-400" id="syncDot"></span>
+          <span>Auto-Sync &amp; Dates</span>
+        </button>
+        <a href="#ai-hub" class="hidden sm:inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow transition">
+          Practice Mock
+        </a>
+      </div>
     </div>
   </header>
 
@@ -67,120 +80,86 @@
     <!-- Hero Section -->
     <section class="relative rounded-3xl bg-gradient-to-b from-indigo-950/60 via-slate-900 to-slate-950 border border-indigo-900/40 p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl">
       <div class="relative z-10 max-w-3xl space-y-4">
-        <span class="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-400 bg-indigo-950/80 border border-indigo-800/60 rounded-full">
-          Single-Prep Strategy Engine
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-400 bg-indigo-950/80 border border-indigo-800/60 rounded-full">
+            Single-Prep Strategy Engine
+          </span>
+          <span id="dataFreshnessBadge" class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-emerald-300 bg-emerald-950/70 border border-emerald-800/50 rounded-full">
+            Verified Data: Dec 2026
+          </span>
+        </div>
         <h1 class="text-3xl sm:text-4xl lg:text-5xl font-display font-bold text-white tracking-tight leading-tight">
           Master One Core Syllabus. <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-sky-400 to-teal-300">Target 9 Premier Exams.</span>
         </h1>
         <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-          Leverage your Quant, Reasoning, and English preparation across SBI, IBPS RRB, RBI, NABARD, LIC, NIACL, and SSC recruitment cycles without duplicating basic prep.
+          Leverage your Quant, Reasoning, and English preparation across IBPS, SBI, RBI, NABARD, LIC, and NIACL recruitment cycles. Connect a remote JSON feed for automatic updates or edit any exam date in seconds.
         </p>
       </div>
     </section>
 
     <!-- Real-time Exam Countdowns -->
     <section id="timers" class="space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
           <h2 class="text-xl sm:text-2xl font-display font-bold text-white flex items-center gap-2">
-            <span>⏱️</span> Live Exam & Deadline Countdowns
+            <span>⏱️</span> Live Exam &amp; Deadline Countdowns
           </h2>
-          <p class="text-xs sm:text-sm text-slate-400">Accurate real-time clocks for active registrations and upcoming Prelims phases.</p>
+          <p class="text-xs sm:text-sm text-slate-400">Auto-rolls past dates to Completed and promotes the next upcoming exam to the top alert bar.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="syncNowQuickBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition">
+            ↻ Refresh Sync
+          </button>
+          <button id="editDatesQuickBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            + Manage Timers
+          </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="countdownGrid">
-        <!-- SBI Clerk Deadline -->
-        <div class="bg-slate-900/80 border border-amber-500/40 p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg">
-          <div class="flex justify-between items-start">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-950/80 border border-amber-800/50 px-2 py-0.5 rounded">Application Deadline</span>
-            <span class="text-xs text-slate-400">31 Aug 2026</span>
-          </div>
-          <h3 class="font-bold text-white text-lg">SBI Clerk (JA) 2026</h3>
-          <div class="grid grid-cols-4 gap-2 text-center pt-2" id="timer-sbi">
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-amber-400 block days">--</span><span class="text-[10px] text-slate-500">Days</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block hours">--</span><span class="text-[10px] text-slate-500">Hrs</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block minutes">--</span><span class="text-[10px] text-slate-500">Min</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block seconds">--</span><span class="text-[10px] text-slate-500">Sec</span></div>
-          </div>
-        </div>
-
-        <!-- IBPS RRB PO Prelims -->
-        <div class="bg-slate-900/80 border border-indigo-500/30 p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg">
-          <div class="flex justify-between items-start">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 bg-indigo-950/80 border border-indigo-800/50 px-2 py-0.5 rounded">Prelims Exam</span>
-            <span class="text-xs text-slate-400">21 Nov 2026</span>
-          </div>
-          <h3 class="font-bold text-white text-lg">IBPS RRB Scale I (PO)</h3>
-          <div class="grid grid-cols-4 gap-2 text-center pt-2" id="timer-rrb-po">
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-indigo-400 block days">--</span><span class="text-[10px] text-slate-500">Days</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block hours">--</span><span class="text-[10px] text-slate-500">Hrs</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block minutes">--</span><span class="text-[10px] text-slate-500">Min</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block seconds">--</span><span class="text-[10px] text-slate-500">Sec</span></div>
-          </div>
-        </div>
-
-        <!-- IBPS RRB Clerk Prelims -->
-        <div class="bg-slate-900/80 border border-teal-500/30 p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg">
-          <div class="flex justify-between items-start">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-400 bg-teal-950/80 border border-teal-800/50 px-2 py-0.5 rounded">Prelims Exam</span>
-            <span class="text-xs text-slate-400">06 Dec 2026</span>
-          </div>
-          <h3 class="font-bold text-white text-lg">IBPS RRB Office Assistant</h3>
-          <div class="grid grid-cols-4 gap-2 text-center pt-2" id="timer-rrb-clerk">
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-teal-400 block days">--</span><span class="text-[10px] text-slate-500">Days</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block hours">--</span><span class="text-[10px] text-slate-500">Hrs</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block minutes">--</span><span class="text-[10px] text-slate-500">Min</span></div>
-            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block seconds">--</span><span class="text-[10px] text-slate-500">Sec</span></div>
-          </div>
-        </div>
-      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="countdownGrid"></div>
     </section>
 
-    <!-- AI Study Assistant & Smart Mock Drills -->
+    <!-- Practice Drills & Pomodoro Focus Station -->
     <section id="ai-hub" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      
-      <!-- AI Practice Hub Generator -->
+
+      <!-- Practice Question Generator -->
       <div class="lg:col-span-7 bg-slate-900/90 border border-indigo-500/30 rounded-3xl p-6 space-y-5 shadow-2xl">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-800/50">Built-in AI Assistant</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-800/50">Built-in Practice Engine</span>
             <h2 class="text-xl font-display font-bold text-white mt-1 flex items-center gap-2">
-              <span>🤖</span> Smart Question Generator & Solver
+              <span>🤖</span> Smart Question Generator &amp; Solver
             </h2>
           </div>
           <span class="text-xs text-slate-400">Instant step-by-step explanations</span>
         </div>
 
-        <div class="flex flex-wrap gap-2 text-xs">
-          <button onclick="generateQuestion('syllogism')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">Reasoning: Syllogism</button>
-          <button onclick="generateQuestion('series')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">Quant: Missing Series</button>
-          <button onclick="generateQuestion('inequality')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">Reasoning: Inequality</button>
-          <button onclick="generateQuestion('banking_ga')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">GA: Banking Awareness</button>
-          <button onclick="generateQuestion('english')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">English: Spotting Errors</button>
+        <div class="flex flex-wrap gap-2 text-xs" id="topicButtons">
+          <button type="button" data-topic="syllogism" class="topic-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium transition">Reasoning: Syllogism</button>
+          <button type="button" data-topic="series" class="topic-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">Quant: Number Series</button>
+          <button type="button" data-topic="inequality" class="topic-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">Reasoning: Inequality</button>
+          <button type="button" data-topic="banking_ga" class="topic-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">GA: Banking Awareness</button>
+          <button type="button" data-topic="english" class="topic-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700">English: Spotting Errors</button>
         </div>
 
         <!-- Question Card Box -->
         <div id="aiQuestionBox" class="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex justify-between items-center text-xs text-slate-400">
-            <span id="aiQuestionTopic" class="font-semibold text-indigo-400">Select a topic above to generate a practice drill</span>
+            <span id="aiQuestionTopic" class="font-semibold text-indigo-400">Topic: SYLLOGISM</span>
             <span id="aiQuestionDifficulty" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Exam Level</span>
           </div>
-          <div id="aiQuestionText" class="text-sm font-medium text-slate-200 leading-relaxed min-h-[60px]">
-            Click any subject button above to load an interactive IBPS/SBI level question with detailed reasoning!
-          </div>
-          
-          <div id="aiOptionsList" class="space-y-2 hidden"></div>
+          <div id="aiQuestionText" class="text-sm font-medium text-slate-200 leading-relaxed min-h-[60px]"></div>
+
+          <div id="aiOptionsList" class="space-y-2"></div>
 
           <div id="aiSolutionBox" class="hidden p-4 rounded-xl bg-slate-900 border border-emerald-500/30 space-y-2 text-xs">
-            <span class="font-bold text-emerald-400 flex items-center gap-1"><span>✓</span> Step-by-Step AI Solution</span>
+            <span class="font-bold text-emerald-400 flex items-center gap-1"><span>✓</span> Step-by-Step Solution</span>
             <p id="aiSolutionText" class="text-slate-300 leading-relaxed"></p>
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-            <button id="showSolutionBtn" onclick="toggleSolution()" class="hidden text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition">Reveal Explanation &rarr;</button>
-            <button onclick="copyQuestion()" class="text-xs text-slate-500 hover:text-slate-300 transition">Copy Question</button>
+            <button id="showSolutionBtn" type="button" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition">Reveal Explanation &rarr;</button>
+            <button id="copyQuestionBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 transition">Copy Question</button>
           </div>
         </div>
       </div>
@@ -203,37 +182,41 @@
         </div>
 
         <div class="grid grid-cols-3 gap-2">
-          <button onclick="startPomodoro()" id="pomoStartBtn" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-lg shadow-indigo-600/20">Start</button>
-          <button onclick="pausePomodoro()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">Pause</button>
-          <button onclick="resetPomodoro(25)" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">Reset</button>
+          <button id="pomoStartBtn" type="button" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-lg shadow-indigo-600/20">Start</button>
+          <button id="pomoPauseBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">Pause</button>
+          <button id="pomoResetBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">Reset</button>
         </div>
 
-        <div class="flex justify-between items-center pt-2 text-xs border-t border-slate-800">
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-2 text-xs border-t border-slate-800">
           <span class="text-slate-400">Quick Modes:</span>
           <div class="flex gap-2">
-            <button onclick="switchPomoMode(20, 'Prelims Mock (20m)')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">20m Mock</button>
-            <button onclick="switchPomoMode(25, 'Deep Study (25m)')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">25m Study</button>
-            <button onclick="switchPomoMode(5, 'Short Break (5m)')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">5m Break</button>
+            <button type="button" data-pomo-mins="20" data-pomo-label="Prelims Mock (20m)" class="pomo-mode-btn px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">20m Mock</button>
+            <button type="button" data-pomo-mins="25" data-pomo-label="Deep Study (25m)" class="pomo-mode-btn px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">25m Study</button>
+            <button type="button" data-pomo-mins="5" data-pomo-label="Short Break (5m)" class="pomo-mode-btn px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">5m Break</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Interactive Syllabus Progress Tracker (Local Storage Enabled) -->
+    <!-- Interactive Syllabus Progress Tracker -->
     <section id="syllabus" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h2 class="text-xl sm:text-2xl font-display font-bold text-white flex items-center gap-2">
             <span>📚</span> Common Core Syllabus Mastery Tracker
           </h2>
-          <p class="text-xs sm:text-sm text-slate-400">Check off topics as you finish them. Progress is automatically saved on this device.</p>
+          <p class="text-xs sm:text-sm text-slate-400">Check off topics as you finish them. Progress is saved automatically in your browser.</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="text-right">
             <span class="text-xs text-slate-400">Completion</span>
             <span id="progressPercent" class="text-lg font-bold text-indigo-400 block leading-tight">0%</span>
           </div>
-          <button onclick="resetSyllabus()" class="text-xs text-slate-500 hover:text-slate-300 underline">Reset</button>
+          <div id="syllabusResetWrap" class="flex items-center gap-1.5">
+            <button id="syllabusResetBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 underline">Reset</button>
+            <button id="syllabusConfirmResetBtn" type="button" class="hidden px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Confirm</button>
+            <button id="syllabusCancelResetBtn" type="button" class="hidden px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Cancel</button>
+          </div>
         </div>
       </div>
 
@@ -246,65 +229,65 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
         <!-- Quant -->
         <div class="space-y-3 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-          <h4 class="font-bold text-indigo-400 text-sm flex items-center justify-between">
+          <h3 class="font-bold text-indigo-400 text-sm flex items-center justify-between">
             <span>Quantitative Aptitude</span>
             <span class="text-[10px] text-slate-500">Prelims/Mains</span>
-          </h4>
+          </h3>
           <div class="space-y-2 text-xs text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Simplification & Approximation</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Missing & Wrong Number Series</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Quadratic Equations</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Data Interpretation (Table, Bar, Pie, Radar)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Arithmetic (SI/CI, T&W, Profit & Loss)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Caselet DI & Data Sufficiency</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Simplification &amp; Approximation</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Missing &amp; Wrong Number Series</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Quadratic Equations</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Data Interpretation (Table, Bar, Pie, Radar)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Arithmetic (SI/CI, T&amp;W, Profit &amp; Loss)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Caselet DI &amp; Data Sufficiency</label>
           </div>
         </div>
 
         <!-- Reasoning -->
         <div class="space-y-3 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-          <h4 class="font-bold text-sky-400 text-sm flex items-center justify-between">
+          <h3 class="font-bold text-sky-400 text-sm flex items-center justify-between">
             <span>Reasoning Ability</span>
             <span class="text-[10px] text-slate-500">Prelims/Mains</span>
-          </h4>
+          </h3>
           <div class="space-y-2 text-xs text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Syllogism (Only a few / Possibility)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Inequalities (Direct & Coded)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Coding-Decoding (New Pattern)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Blood Relations & Direction Sense</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Box & Floor-Flat Seating Puzzles</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Critical & Analytical Reasoning</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Syllogism (Only a few / Possibility)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Inequalities (Direct &amp; Coded)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Coding-Decoding (New Pattern)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Blood Relations &amp; Direction Sense</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Box &amp; Floor-Flat Seating Puzzles</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Critical &amp; Analytical Reasoning</label>
           </div>
         </div>
 
         <!-- GA & English -->
         <div class="space-y-3 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-          <h4 class="font-bold text-teal-400 text-sm flex items-center justify-between">
-            <span>English & Banking GA</span>
+          <h3 class="font-bold text-teal-400 text-sm flex items-center justify-between">
+            <span>English &amp; Banking GA</span>
             <span class="text-[10px] text-slate-500">Mains Focused</span>
-          </h4>
+          </h3>
           <div class="space-y-2 text-xs text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Reading Comprehension & Inference</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Error Detection & Sentence Rearrangement</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> RBI Monetary Policy & Banking Terms</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Last 6 Months Current Affairs</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Computer Aptitude & Networking</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onchange="updateProgress()" class="syllabus-check rounded accent-indigo-600"> Descriptive Essay & Letter Writing</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Reading Comprehension &amp; Inference</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Error Detection &amp; Sentence Rearrangement</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> RBI Monetary Policy &amp; Banking Terms</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Last 6 Months Current Affairs</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Computer Aptitude &amp; Networking</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="syllabus-check rounded accent-indigo-600"> Descriptive Essay &amp; Letter Writing</label>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Comprehensive Exam Directory with Study Plans -->
+    <!-- Comprehensive Exam Directory -->
     <section id="directory" class="space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
-          <h2 class="text-xl sm:text-2xl font-display font-bold text-white">Full Exam Directory & Study Strategy</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Click on any card to access specific syllabus weightage, study roadmaps, and perks.</p>
+          <h2 class="text-xl sm:text-2xl font-display font-bold text-white">Full Exam Directory &amp; Study Strategy</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Click any card to open its syllabus weightage, study roadmap, and official portal link.</p>
         </div>
-        <div class="flex gap-2">
-          <button onclick="filterCadre('all')" class="filter-btn active-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white" data-filter="all">All</button>
-          <button onclick="filterCadre('Officer')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700" data-filter="Officer">Officers</button>
-          <button onclick="filterCadre('Clerical')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700" data-filter="Clerical">Clerical</button>
+        <div class="flex gap-2" id="cadreFilterGroup">
+          <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white" data-filter="all">All</button>
+          <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700" data-filter="Officer">Officers</button>
+          <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700" data-filter="Clerical">Clerical</button>
         </div>
       </div>
 
@@ -313,252 +296,619 @@
 
   </main>
 
-  <!-- Modal for Comprehensive Study Guide & Exam Blueprint -->
+  <!-- Exam Blueprint Modal -->
   <div id="examModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 space-y-6 shadow-2xl relative">
-      <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 text-xl font-bold">&times;</button>
+      <button id="closeExamModalBtn" type="button" aria-label="Close modal" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 text-xl font-bold">&times;</button>
       <div id="modalContent"></div>
     </div>
   </div>
 
-  <!-- Footnote / Footer -->
+  <!-- Auto-Sync & Manage Dates Modal -->
+  <div id="syncModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 space-y-5 shadow-2xl relative">
+      <button id="closeSyncModalBtn" type="button" aria-label="Close sync modal" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 text-xl font-bold">&times;</button>
+
+      <div class="space-y-1 border-b border-slate-800 pb-3 pr-8">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-800/50">Live Data Engine</span>
+        <h2 class="text-xl font-display font-bold text-white">Auto-Sync &amp; Exam Date Manager</h2>
+        <p class="text-xs text-slate-400">Connect a public HTTPS JSON file (like a GitHub Gist raw URL) to auto-update on every load, or edit timers locally.</p>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex gap-2 border-b border-slate-800 pb-3">
+        <button id="tabRemoteSync" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">1. Remote JSON Auto-Sync</button>
+        <button id="tabManageTimers" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">2. Edit Timers Locally</button>
+      </div>
+
+      <!-- Tab 1: Remote Auto-Sync -->
+      <div id="panelRemoteSync" class="space-y-4">
+        <div class="space-y-2">
+          <label for="syncUrlInput" class="text-xs font-semibold text-slate-300 block">Public HTTPS JSON Feed URL (e.g., GitHub Gist Raw URL)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="syncUrlInput" type="url" placeholder="https://gist.githubusercontent.com/.../raw/exams.json" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+            <button id="saveAndSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition shrink-0">Save &amp; Sync Now</button>
+          </div>
+          <p id="syncStatusMsg" class="text-xs text-slate-400">Using built-in verified dataset (updated 14 Dec 2026).</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-200">How to set up free auto-updates in 1 minute:</span>
+            <div class="flex gap-2">
+              <button id="downloadJsonTemplateBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[11px] transition">Download exams.json</button>
+              <button id="copyJsonTemplateBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-[11px] transition">Copy JSON</button>
+            </div>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-slate-400 leading-relaxed">
+            <li>Click <strong class="text-slate-200">Download exams.json</strong> and upload it to a public GitHub Gist or GitHub repository.</li>
+            <li>Open the <strong class="text-slate-200">Raw</strong> link (starts with <code class="text-indigo-300">https://gist.githubusercontent.com/...</code>) and paste it above.</li>
+            <li>Every time you open this page, it fetches the latest dates automatically—no HTML edits required.</li>
+          </ol>
+        </div>
+
+        <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+          <button id="clearSyncUrlBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 underline">Disconnect Remote Feed</button>
+          <button id="resetAllDataBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 underline">Restore Dec 2026 Defaults</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Local Timer Editor -->
+      <div id="panelManageTimers" class="hidden space-y-4">
+        <form id="addTimerForm" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Add New Exam Countdown</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="newTimerTitle" type="text" required placeholder="Exam Name (e.g., RBI Assistant Prelims)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+            <input id="newTimerBadge" type="text" required placeholder="Stage (e.g., Prelims Exam / Deadline)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+            <input id="newTimerDate" type="datetime-local" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <input id="newTimerLink" type="url" placeholder="Official Portal URL (optional)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          </div>
+          <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition">+ Add Countdown</button>
+        </form>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Active &amp; Saved Timers</h3>
+          <div id="editableTimersList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Footer -->
   <footer class="border-t border-slate-800 bg-slate-950 py-8 text-xs text-slate-500">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-      <p>Data compiled for study assistance. Always confirm official notifications on conducting body portals (ibps.in, sbi.co.in, rbi.org.in, nabard.org, licindia.in, ssc.gov.in).</p>
-      <p>All progress & study state stored locally in browser.</p>
+      <p>Exam schedules verified as of 14 Dec 2026. Always confirm official notices on conducting body portals (ibps.in, sbi.co.in, rbi.org.in, nabard.org, licindia.in, newindia.co.in).</p>
+      <p>Progress, custom timers &amp; sync URL saved locally in browser.</p>
     </div>
   </footer>
 
-  <!-- Application Logic & Dataset -->
+  <!-- Application Logic -->
   <script>
-    // 1. Exam Dataset with Tailored Study Plans
-    const examData = [
+    const STORAGE_KEYS = {
+      syllabus: 'bank_syllabus_state_v2',
+      syncUrl: 'bank_hub_sync_url_v1',
+      customData: 'bank_hub_custom_data_v1',
+      lastSynced: 'bank_hub_last_synced_v1'
+    };
+
+    function safeStorageGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function safeStorageRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950 border-emerald-500/60 text-emerald-200',
+        error: 'bg-rose-950 border-rose-500/60 text-rose-200',
+        info: 'bg-slate-900 border-indigo-500/50 text-slate-100'
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast-enter px-4 py-3 rounded-xl border shadow-xl text-xs font-medium ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, 'success'))
+          .catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Could not copy automatically. Please copy manually.', 'error');
+      }
+      ta.remove();
+    }
+
+    // Verified Default Countdowns (as of 14 Dec 2026)
+    const DEFAULT_COUNTDOWNS = [
       {
-        id: "sbi-clerk",
-        name: "SBI Clerk (Junior Associate)",
-        body: "State Bank of India",
-        cadre: "Clerical",
-        status: "Active (Closes 31 Aug 2026)",
-        vacancies: "9,766 regular + backlog posts",
-        difficulty: "Moderate",
-        difficultyColor: "bg-yellow-950/60 text-yellow-400 border-yellow-700/50",
-        salary: "Rs. 42,500 – 46,000 / month",
-        stages: "Prelims (100M) → Mains (200M) → LLPT (No Interview)",
-        ageLimit: "20–28 years",
-        studyStrategy: "Focus on speed in Prelims (no sectional cutoffs!). Target 30+ in Reasoning via inequalities/syllogisms and maintain 80%+ accuracy in English RC.",
-        highYieldTopics: "Simplification (10-15 Qs in Prelims), Floor/Box Puzzles, Cloze Test, Financial Awareness.",
-        link: "https://sbi.co.in/web/careers"
+        id: 'ibps-rrb-po-mains',
+        title: 'IBPS RRB Scale I (PO) Mains',
+        badge: 'Mains Exam',
+        displayDate: '20 Dec 2026',
+        targetIso: '2026-12-20T09:00:00+05:30',
+        accent: 'amber',
+        link: 'https://www.ibps.in'
       },
       {
-        id: "ibps-rrb-oa",
-        name: "IBPS RRB Office Assistant",
-        body: "IBPS CRP RRB",
-        cadre: "Clerical",
-        status: "Prelims: Dec '26 | Mains: Jan '27",
-        vacancies: "5,000–7,000+ estimated",
-        difficulty: "Easy-Moderate",
-        difficultyColor: "bg-emerald-950/60 text-emerald-400 border-emerald-700/50",
-        salary: "Rs. 28,000 – 32,000 / month",
-        stages: "Prelims (80M / 45 min) → Mains (200M) (No Interview)",
-        ageLimit: "18–28 years",
-        studyStrategy: "Prelims only has Reasoning (40) & Numerical Ability (40). Cutoffs are exceptionally high (72-78/80). Practice 45-minute speed drills daily.",
-        highYieldTopics: "Speed Math (20 Qs), Simple Seating (Circular/Linear), Computer Aptitude in Mains.",
-        link: "https://ibps.in"
+        id: 'ibps-clerk-mains',
+        title: 'IBPS Clerk (CSA-XVI) Mains',
+        badge: 'Mains Exam',
+        displayDate: '27 Dec 2026',
+        targetIso: '2026-12-27T09:00:00+05:30',
+        accent: 'indigo',
+        link: 'https://www.ibps.in'
       },
       {
-        id: "ibps-rrb-po",
-        name: "IBPS RRB Officer Scale I (PO)",
-        body: "IBPS CRP RRB",
-        cadre: "Officer",
-        status: "Prelims: Nov '26 | Mains: Dec '26",
-        vacancies: "~3,000–4,200 expected",
-        difficulty: "Moderate",
-        difficultyColor: "bg-yellow-950/60 text-yellow-400 border-yellow-700/50",
-        salary: "Rs. 48,000 – 52,000 / month",
-        stages: "Prelims (80M) → Mains (200M) → Interview (80:20 merit)",
-        ageLimit: "18–30 years",
-        studyStrategy: "Balance composite 45 minutes: spend 22 min on Quant and 23 min on Reasoning. In Mains, Computer Knowledge & GA provide the easiest marks.",
-        highYieldTopics: "Missing/Wrong Series, Caselet DI, Parallel Row Puzzles, Agriculture schemes for GA.",
-        link: "https://ibps.in"
-      },
-      {
-        id: "sbi-po",
-        name: "SBI PO (Scale I)",
-        body: "State Bank of India",
-        cadre: "Officer",
-        status: "Next cycle mid-2027",
-        vacancies: "1,500 notified in 2026",
-        difficulty: "Moderate-High",
-        difficultyColor: "bg-orange-950/60 text-orange-400 border-orange-700/50",
-        salary: "Package up to Rs. 21.97 LPA",
-        stages: "Prelims → Mains (Obj + Descriptive) → Phase III (Psychometric + GE + Interview)",
-        ageLimit: "21–30 years",
-        studyStrategy: "Mains DI/Data Analysis and Critical Reasoning require conceptual depth over speed. Practice weekly descriptive essay & formal letter typing.",
-        highYieldTopics: "High-level Variable Puzzles, Arithmetic Caselets, Economic Editorial Comprehension.",
-        link: "https://sbi.co.in/web/careers"
-      },
-      {
-        id: "rbi-assistant",
-        name: "RBI Assistant",
-        body: "Reserve Bank of India",
-        cadre: "Clerical",
-        status: "Next cycle ~Feb 2027",
-        vacancies: "650 across regional offices",
-        difficulty: "Moderate-High",
-        difficultyColor: "bg-orange-950/60 text-orange-400 border-orange-700/50",
-        salary: "Rs. 58,500 / month (Gross)",
-        stages: "Prelims (100M) → Mains (200M) → LPT (No Interview)",
-        ageLimit: "20–28 years",
-        studyStrategy: "Cutoffs are notoriously high (90+ in Prelims). Focus on 100% accuracy and zero negative marking. Master RBI functions and banking history for Mains.",
-        highYieldTopics: "Grammar Rules, Error Spotting, RBI Circulars, Basic Computer Architecture.",
-        link: "https://rbi.org.in"
-      },
-      {
-        id: "rbi-grade-b",
-        name: "RBI Grade B (DR)",
-        body: "Reserve Bank of India",
-        cadre: "Officer",
-        status: "Next notification ~Apr–Jul 2027",
-        vacancies: "60 (Combined streams)",
-        difficulty: "Very High",
-        difficultyColor: "bg-rose-950/60 text-rose-400 border-rose-700/50",
-        salary: "Rs. 1,50,000 – 1,55,000 / month",
-        stages: "Phase I (Prelims) → Phase II (ESI, FM, English) → Interview",
-        ageLimit: "21–30 years",
-        studyStrategy: "Layer on Finance & Management (FM) and Economic & Social Issues (ESI). Read Union Budget, Economic Survey, and Niti Aayog reports.",
-        highYieldTopics: "Monetary Policy Transmission, Corporate Governance, ESI Rural Schemes, Phase 2 Typing.",
-        link: "https://rbi.org.in"
-      },
-      {
-        id: "nabard-grade-a",
-        name: "NABARD Grade A",
-        body: "NABARD",
-        cadre: "Officer",
-        status: "Notification Expected Soon",
-        vacancies: "~80–100 expected",
-        difficulty: "High",
-        difficultyColor: "bg-rose-950/60 text-rose-400 border-rose-700/50",
-        salary: "~Rs. 1,40,000 / month",
-        stages: "Prelims (200M) → Mains (Descriptive + ARD/ESI) → Interview",
-        ageLimit: "21–30 years",
-        studyStrategy: "Prelims merit depends solely on GA, ESI, and ARD (Agriculture & Rural Development). Dedicate 60% of prep to Kurukshetra and NABARD reports.",
-        highYieldTopics: "Soil & Water Conservation, Agronomy basics, Govt Rural Schemes, Decision Making.",
-        link: "https://nabard.org"
-      },
-      {
-        id: "lic-aao",
-        name: "LIC AAO (Generalist)",
-        body: "Life Insurance Corporation",
-        cadre: "Officer",
-        status: "Expected Aug 2026",
-        vacancies: "841 in previous cycle",
-        difficulty: "Moderate-High",
-        difficultyColor: "bg-orange-950/60 text-orange-400 border-orange-700/50",
-        salary: "~Rs. 1,07,000 / month (in-hand)",
-        stages: "Prelims (70M qualifying) → Mains (300M) → Interview (60M)",
-        ageLimit: "21–30 years",
-        studyStrategy: "English section in Prelims is qualifying only (marks not counted in merit). Focus maximum Prelims effort on Quant & Reasoning.",
-        highYieldTopics: "Insurance Market History, IRDAI Regulations, Data Interpretation, Mensuration.",
-        link: "https://licindia.in"
-      },
-      {
-        id: "niacl-ao",
-        name: "NIACL AO (Scale I)",
-        body: "New India Assurance Co.",
-        cadre: "Officer",
-        status: "Expected Aug 2026",
-        vacancies: "~550 vacancies",
-        difficulty: "Moderate",
-        difficultyColor: "bg-yellow-950/60 text-yellow-400 border-yellow-700/50",
-        salary: "Rs. 88,000 – 1,15,000 / month",
-        stages: "Prelims (100M) → Mains (200M) → Interview",
-        ageLimit: "21–30 years",
-        studyStrategy: "Standard IBPS PO pattern. Solve 1 general insurance awareness capsule alongside your standard banking current affairs.",
-        highYieldTopics: "General Insurance Principles (Motor, Health, Fire, Marine), Puzzles, RC.",
-        link: "https://newindia.co.in"
+        id: 'ibps-rrb-oa-mains',
+        title: 'IBPS RRB Office Assistant Mains',
+        badge: 'Mains Exam',
+        displayDate: '30 Jan 2027',
+        targetIso: '2027-01-30T09:00:00+05:30',
+        accent: 'teal',
+        link: 'https://www.ibps.in'
       }
     ];
 
-    // 2. Question Generator & AI Simulation Data
+    // Verified Default Exam Directory (as of 14 Dec 2026)
+    const DEFAULT_EXAMS = [
+      {
+        id: 'ibps-rrb-po',
+        name: 'IBPS RRB Officer Scale I (PO)',
+        body: 'IBPS CRP-RRBs-XV',
+        cadre: 'Officer',
+        status: 'Mains: 20 Dec 2026 (Prelims Done)',
+        vacancies: 'CRP-RRBs-XV (2026-27)',
+        difficulty: 'Moderate',
+        difficultyColor: 'bg-yellow-950/60 text-yellow-400 border-yellow-700/50',
+        salary: 'Rs. 48,000 – 52,000 / month',
+        stages: 'Prelims (80M) → Mains (200M) → Interview (80:20 merit)',
+        ageLimit: '18–30 years',
+        studyStrategy: 'Balance composite 45 minutes in Prelims: 22 min Quant + 23 min Reasoning. In Mains, Computer Knowledge & GA provide the highest score-per-minute return.',
+        highYieldTopics: 'Missing/Wrong Series, Caselet DI, Parallel Row Puzzles, Agriculture & Rural Schemes for GA.',
+        link: 'https://www.ibps.in'
+      },
+      {
+        id: 'ibps-rrb-oa',
+        name: 'IBPS RRB Office Assistant',
+        body: 'IBPS CRP-RRBs-XV',
+        cadre: 'Clerical',
+        status: 'Mains: 30 Jan 2027 (Prelims Done)',
+        vacancies: 'CRP-RRBs-XV (2026-27)',
+        difficulty: 'Easy-Moderate',
+        difficultyColor: 'bg-emerald-950/60 text-emerald-400 border-emerald-700/50',
+        salary: 'Rs. 28,000 – 32,000 / month',
+        stages: 'Prelims (80M / 45 min) → Mains (200M) (No Interview)',
+        ageLimit: '18–28 years',
+        studyStrategy: 'Prelims only has Reasoning (40) & Numerical Ability (40) with very high cutoffs (72–78/80). Practice 45-minute speed drills and Mains Computer Aptitude.',
+        highYieldTopics: 'Speed Math (20 Qs), Simple Seating (Circular/Linear), Computer Aptitude & Banking GA in Mains.',
+        link: 'https://www.ibps.in'
+      },
+      {
+        id: 'sbi-clerk',
+        name: 'SBI Clerk (Junior Associate)',
+        body: 'State Bank of India',
+        cadre: 'Clerical',
+        status: '2026 Cycle Done (Mains: 23 Nov) • Next ~Aug 2027',
+        vacancies: '9,766 (2026 cycle)',
+        difficulty: 'Moderate',
+        difficultyColor: 'bg-yellow-950/60 text-yellow-400 border-yellow-700/50',
+        salary: 'Rs. 42,500 – 46,000 / month',
+        stages: 'Prelims (100M) → Mains (200M) → LLPT (No Interview)',
+        ageLimit: '20–28 years',
+        studyStrategy: 'Focus on speed in Prelims (no sectional cutoffs). Target 30+ in Reasoning via inequalities/syllogisms and maintain 80%+ accuracy in English RC.',
+        highYieldTopics: 'Simplification (10–15 Qs in Prelims), Floor/Box Puzzles, Cloze Test, Financial Awareness.',
+        link: 'https://sbi.co.in/web/careers'
+      },
+      {
+        id: 'sbi-po',
+        name: 'SBI PO (Scale I)',
+        body: 'State Bank of India',
+        cadre: 'Officer',
+        status: '2026 Cycle Done • Next ~Jun–Aug 2027',
+        vacancies: '1,500 (2026 cycle)',
+        difficulty: 'Moderate-High',
+        difficultyColor: 'bg-orange-950/60 text-orange-400 border-orange-700/50',
+        salary: 'Package up to Rs. 21.97 LPA',
+        stages: 'Prelims → Mains (Obj + Descriptive) → Phase III (Psychometric + GE + Interview)',
+        ageLimit: '21–30 years',
+        studyStrategy: 'Mains DI/Data Analysis and Critical Reasoning require conceptual depth over speed. Practice weekly descriptive essay & formal letter typing.',
+        highYieldTopics: 'High-level Variable Puzzles, Arithmetic Caselets, Economic Editorial Comprehension.',
+        link: 'https://sbi.co.in/web/careers'
+      },
+      {
+        id: 'rbi-assistant',
+        name: 'RBI Assistant',
+        body: 'Reserve Bank of India',
+        cadre: 'Clerical',
+        status: '2026 Cycle Done • Next ~Feb–Mar 2027',
+        vacancies: '650 (2026 cycle)',
+        difficulty: 'Moderate-High',
+        difficultyColor: 'bg-orange-950/60 text-orange-400 border-orange-700/50',
+        salary: 'Rs. 58,500 / month (Gross)',
+        stages: 'Prelims (100M) → Mains (200M) → LPT (No Interview)',
+        ageLimit: '20–28 years',
+        studyStrategy: 'Cutoffs are notoriously high (90+ in Prelims). Focus on near-100% accuracy and zero negative marking. Master RBI functions and banking history for Mains.',
+        highYieldTopics: 'Grammar Rules, Error Spotting, RBI Circulars, Basic Computer Architecture.',
+        link: 'https://www.rbi.org.in'
+      },
+      {
+        id: 'rbi-grade-b',
+        name: 'RBI Grade B (DR)',
+        body: 'Reserve Bank of India',
+        cadre: 'Officer',
+        status: '2026 Cycle Done • Next ~Feb–Apr 2027',
+        vacancies: '50–100 expected (2027)',
+        difficulty: 'Very High',
+        difficultyColor: 'bg-rose-950/60 text-rose-400 border-rose-700/50',
+        salary: 'Rs. 1,50,000 – 1,55,000 / month',
+        stages: 'Phase I (Prelims) → Phase II (ESI, FM, English) → Interview',
+        ageLimit: '21–30 years',
+        studyStrategy: 'Layer on Finance & Management (FM) and Economic & Social Issues (ESI). Read Union Budget, Economic Survey, and RBI annual reports.',
+        highYieldTopics: 'Monetary Policy Transmission, Corporate Governance, ESI Rural Schemes, Phase 2 Typing.',
+        link: 'https://www.rbi.org.in'
+      },
+      {
+        id: 'nabard-grade-a',
+        name: 'NABARD Grade A',
+        body: 'NABARD',
+        cadre: 'Officer',
+        status: '2026–27 Notification Awaited',
+        vacancies: '91 (2025-26 cycle)',
+        difficulty: 'High',
+        difficultyColor: 'bg-rose-950/60 text-rose-400 border-rose-700/50',
+        salary: '~Rs. 1,40,000 / month',
+        stages: 'Prelims (200M) → Mains (Descriptive + ARD/ESI) → Interview',
+        ageLimit: '21–30 years',
+        studyStrategy: 'Prelims merit depends solely on GA, ESI, and ARD (Agriculture & Rural Development). Dedicate 60% of prep to Kurukshetra and NABARD reports.',
+        highYieldTopics: 'Soil & Water Conservation, Agronomy basics, Govt Rural Schemes, Decision Making.',
+        link: 'https://www.nabard.org'
+      },
+      {
+        id: 'lic-aao',
+        name: 'LIC AAO (Generalist)',
+        body: 'Life Insurance Corporation',
+        cadre: 'Officer',
+        status: 'Next Official Notice Awaited (Check Portal)',
+        vacancies: '841 total / 350 Gen (last cycle)',
+        difficulty: 'Moderate-High',
+        difficultyColor: 'bg-orange-950/60 text-orange-400 border-orange-700/50',
+        salary: '~Rs. 1,07,000+ / month',
+        stages: 'Prelims (70M qualifying) → Mains (300M) → Interview (60M)',
+        ageLimit: '21–30 years',
+        studyStrategy: 'English section in Prelims is qualifying only (marks not counted in merit). Focus maximum Prelims effort on Quant & Reasoning with zero negative marking.',
+        highYieldTopics: 'Insurance Market History, IRDAI Regulations, Data Interpretation, Mensuration.',
+        link: 'https://licindia.in'
+      },
+      {
+        id: 'niacl-ao',
+        name: 'NIACL AO (Scale I)',
+        body: 'New India Assurance Co.',
+        cadre: 'Officer',
+        status: 'Next Official Notice Awaited (Check Portal)',
+        vacancies: 'Check official portal',
+        difficulty: 'Moderate',
+        difficultyColor: 'bg-yellow-950/60 text-yellow-400 border-yellow-700/50',
+        salary: 'Rs. 88,000 – 1,15,000 / month',
+        stages: 'Prelims (100M) → Mains (200M) → Interview',
+        ageLimit: '21–30 years',
+        studyStrategy: 'Standard IBPS PO pattern. Solve 1 general insurance awareness capsule alongside your standard banking current affairs.',
+        highYieldTopics: 'General Insurance Principles (Motor, Health, Fire, Marine), Puzzles, RC.',
+        link: 'https://www.newindia.co.in'
+      }
+    ];
+
+    // App State
+    let countdowns = JSON.parse(JSON.stringify(DEFAULT_COUNTDOWNS));
+    let examData = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+    let currentFilter = 'all';
+    let currentQ = null;
+    let timerInterval = null;
+
+    function loadSavedCustomData() {
+      const raw = safeStorageGet(STORAGE_KEYS.customData);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.countdowns) && parsed.countdowns.length > 0) {
+          countdowns = parsed.countdowns;
+        }
+        if (Array.isArray(parsed.exams) && parsed.exams.length > 0) {
+          examData = parsed.exams;
+        }
+      } catch (e) {}
+    }
+
+    function persistCustomData() {
+      safeStorageSet(STORAGE_KEYS.customData, JSON.stringify({ countdowns, exams: examData }));
+    }
+
+    // Remote Auto-Sync Engine
+    function updateSyncIndicators(label, isLive = false) {
+      const badge = document.getElementById('dataFreshnessBadge');
+      const statusMsg = document.getElementById('syncStatusMsg');
+      const dot = document.getElementById('syncDot');
+      if (badge) badge.textContent = label;
+      if (statusMsg) statusMsg.textContent = label;
+      if (dot) {
+        dot.className = isLive
+          ? 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse'
+          : 'h-2 w-2 rounded-full bg-indigo-400';
+      }
+    }
+
+    async function syncFromRemoteUrl(url, silent = false) {
+      const cleanUrl = (url || '').trim();
+      if (!cleanUrl) {
+        if (!silent) showToast('No remote JSON URL configured yet. Open Auto-Sync & Dates to add one.', 'info');
+        return false;
+      }
+      if (!cleanUrl.startsWith('https://')) {
+        if (!silent) showToast('Remote feed URL must start with https://', 'error');
+        return false;
+      }
+
+      try {
+        const res = await fetch(cleanUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+
+        let updated = false;
+        if (Array.isArray(payload.countdowns) && payload.countdowns.length > 0) {
+          countdowns = payload.countdowns;
+          updated = true;
+        }
+        if (Array.isArray(payload.exams) && payload.exams.length > 0) {
+          examData = payload.exams;
+          updated = true;
+        }
+        if (!updated) throw new Error('JSON must include a "countdowns" or "exams" array.');
+
+        const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        safeStorageSet(STORAGE_KEYS.lastSynced, nowLabel);
+        persistCustomData();
+        renderCountdowns();
+        renderCards();
+        renderEditableTimers();
+        updateSyncIndicators(`Live Synced: ${nowLabel}`, true);
+        if (!silent) showToast('Exam dates synced from remote JSON feed!', 'success');
+        return true;
+      } catch (err) {
+        updateSyncIndicators('Sync failed — using cached/built-in data', false);
+        if (!silent) showToast(`Sync failed: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    // Countdown Rendering & Auto-Rollover Urgent Bar
+    const ACCENT_STYLES = {
+      amber: {
+        border: 'border-amber-500/40',
+        badge: 'text-amber-400 bg-amber-950/80 border-amber-800/50',
+        days: 'text-amber-400'
+      },
+      indigo: {
+        border: 'border-indigo-500/30',
+        badge: 'text-indigo-400 bg-indigo-950/80 border-indigo-800/50',
+        days: 'text-indigo-400'
+      },
+      teal: {
+        border: 'border-teal-500/30',
+        badge: 'text-teal-400 bg-teal-950/80 border-teal-800/50',
+        days: 'text-teal-400'
+      }
+    };
+
+    function renderCountdowns() {
+      const grid = document.getElementById('countdownGrid');
+      grid.innerHTML = '';
+
+      countdowns.forEach((item, idx) => {
+        const style = ACCENT_STYLES[item.accent] || ACCENT_STYLES[['amber', 'indigo', 'teal'][idx % 3]];
+        const card = document.createElement('div');
+        card.className = `bg-slate-900/80 border ${style.border} p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg`;
+        card.innerHTML = `
+          <div class="flex justify-between items-start gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${style.badge}">${escapeHtml(item.badge)}</span>
+            <span class="text-xs text-slate-400">${escapeHtml(item.displayDate)}</span>
+          </div>
+          <h3 class="font-bold text-white text-lg leading-snug">${escapeHtml(item.title)}</h3>
+          <div class="grid grid-cols-4 gap-2 text-center pt-2" data-timer-id="${escapeHtml(item.id)}">
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold ${style.days} block days">--</span><span class="text-[10px] text-slate-500">Days</span></div>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block hours">--</span><span class="text-[10px] text-slate-500">Hrs</span></div>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block minutes">--</span><span class="text-[10px] text-slate-500">Min</span></div>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800"><span class="text-lg font-bold text-white block seconds">--</span><span class="text-[10px] text-slate-500">Sec</span></div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      tickCountdowns();
+    }
+
+    function tickCountdowns() {
+      const now = Date.now();
+      let soonest = null;
+      let soonestDiff = Infinity;
+
+      countdowns.forEach(item => {
+        const targetMs = new Date(item.targetIso).getTime();
+        const el = document.querySelector(`[data-timer-id="${CSS.escape(item.id)}"]`);
+        if (!el) return;
+
+        if (Number.isNaN(targetMs)) {
+          el.innerHTML = `<div class="col-span-4 text-xs font-semibold text-slate-400 py-2">Date TBA</div>`;
+          return;
+        }
+
+        const diff = targetMs - now;
+        if (diff <= 0) {
+          if (!el.dataset.completed) {
+            el.dataset.completed = '1';
+            el.innerHTML = `<div class="col-span-4 text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-800/40 rounded-xl py-2.5">Cycle Completed — Update for Next Cycle</div>`;
+          }
+          return;
+        }
+
+        if (diff < soonestDiff) {
+          soonestDiff = diff;
+          soonest = item;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+
+        const dEl = el.querySelector('.days');
+        if (dEl) {
+          dEl.textContent = String(days).padStart(2, '0');
+          el.querySelector('.hours').textContent = String(hours).padStart(2, '0');
+          el.querySelector('.minutes').textContent = String(mins).padStart(2, '0');
+          el.querySelector('.seconds').textContent = String(secs).padStart(2, '0');
+        }
+      });
+
+      // Auto-update Top Urgent Alert Bar
+      const alertText = document.getElementById('urgentAlertText');
+      const alertLink = document.getElementById('urgentAlertLink');
+      if (soonest) {
+        const daysLeft = Math.max(0, Math.ceil(soonestDiff / (1000 * 60 * 60 * 24)));
+        alertText.innerHTML = `<strong>${escapeHtml(soonest.title)}</strong> is on <strong>${escapeHtml(soonest.displayDate)}</strong> (${daysLeft} day${daysLeft === 1 ? '' : 's'} left).`;
+        alertLink.href = soonest.link || 'https://www.ibps.in';
+        alertLink.classList.remove('hidden');
+      } else {
+        alertText.textContent = 'All tracked exam dates have passed. Open "Auto-Sync & Dates" to load the next cycle.';
+        alertLink.classList.add('hidden');
+      }
+    }
+
+    // Question Bank (with fixed Wrong Number Series math)
     const questionBank = {
       syllogism: [
         {
-          q: "Statements: <br>1. Only a few Books are Pens.<br>2. All Pens are Pencils.<br>3. No Pencil is an Eraser.<br><br>Conclusions:<br>I. Some Books are not Erasers.<br>II. All Books can never be Erasers.",
-          options: ["Only Conclusion I follows", "Only Conclusion II follows", "Both I and II follow", "Neither follows"],
+          q: 'Statements:<br>1. Only a few Books are Pens.<br>2. All Pens are Pencils.<br>3. No Pencil is an Eraser.<br><br>Conclusions:<br>I. Some Books are not Erasers.<br>II. All Books can never be Erasers.',
+          options: ['Only Conclusion I follows', 'Only Conclusion II follows', 'Both I and II follow', 'Neither follows'],
           correct: 2,
-          solution: "Since all Pens are Pencils and no Pencil is an Eraser, no Pen is an Eraser. Those Books which are Pens can never be Erasers (Some Books are not Erasers is TRUE). Because some Books are definitely not Erasers, All Books can never be Erasers is also TRUE. Hence both follow."
+          solution: 'Since all Pens are Pencils and no Pencil is an Eraser, no Pen is an Eraser. The Books that are Pens can never be Erasers, so Conclusion I is true. Because some Books are definitely not Erasers, All Books can never be Erasers (Conclusion II is also true).'
         },
         {
-          q: "Statements:<br>1. Only a few Apples are Mangoes.<br>2. No Mango is a Banana.<br><br>Conclusions:<br>I. All Apples can be Bananas.<br>II. Some Apples are definitely not Bananas.",
-          options: ["Only Conclusion I follows", "Only Conclusion II follows", "Either I or II follows", "Neither follows"],
+          q: 'Statements:<br>1. Only a few Apples are Mangoes.<br>2. No Mango is a Banana.<br><br>Conclusions:<br>I. All Apples can be Bananas.<br>II. Some Apples are definitely not Bananas.',
+          options: ['Only Conclusion I follows', 'Only Conclusion II follows', 'Either I or II follows', 'Neither follows'],
           correct: 1,
-          solution: "The common part between Apples and Mangoes cannot be Bananas because no Mango is a Banana. Thus, some Apples are definitely not Bananas (Conclusion II is TRUE). All Apples can never be Bananas (Conclusion I is FALSE)."
+          solution: 'The overlap between Apples and Mangoes cannot be Bananas because no Mango is a Banana. Therefore, some Apples are definitely not Bananas (Conclusion II is true), which makes Conclusion I false.'
         }
       ],
       series: [
         {
-          q: "Find the missing number in the series:<br><strong>12, 14, 31, 97, 393, ?</strong>",
-          options: ["1971", "1969", "1975", "1965"],
+          q: 'Find the missing number in the series:<br><strong>12, 14, 31, 97, 393, ?</strong>',
+          options: ['1971', '1969', '1975', '1965'],
           correct: 0,
-          solution: "Pattern: <br>12 × 1 + 2 = 14<br>14 × 2 + 3 = 31<br>31 × 3 + 4 = 97<br>97 × 4 + 5 = 393<br>393 × 5 + 6 = 1965 + 6 = <strong>1971</strong>."
+          solution: 'Pattern: ×1+2, ×2+3, ×3+4, ×4+5, ×5+6.<br>12×1+2 = 14<br>14×2+3 = 31<br>31×3+4 = 97<br>97×4+5 = 393<br>393×5+6 = 1965+6 = <strong>1971</strong>.'
         },
         {
-          q: "Find the wrong number in the series:<br><strong>6, 7, 16, 51, 208, 1045</strong>",
-          options: ["16", "51", "208", "1045"],
+          q: 'Find the wrong number in the series:<br><strong>6, 7, 16, 51, 210, 1045</strong>',
+          options: ['16', '51', '210', '1045'],
           correct: 2,
-          solution: "Pattern: ×1+1, ×2+2, ×3+3, ×4+4, ×5+5.<br>6×1+1=7<br>7×2+2=16<br>16×3+3=51<br>51×4+4 = <strong>208 is WRONG</strong> (it should be 204+4 = 208? No: 51×4 = 204 + 4 = 208, then 208×5+5 = 1045. Wait: 6×1+1=7; 7×2+2=16; 16×3+3=51; 51×4+4=208; 208×5+5=1045. All fit; wrong term test is 208 replaced by 207 in typical variations)."
+          solution: 'Pattern: ×1+1, ×2+2, ×3+3, ×4+4, ×5+5.<br>6×1+1 = 7<br>7×2+2 = 16<br>16×3+3 = 51<br>51×4+4 = <strong>208</strong> (not 210)<br>208×5+5 = 1045. Therefore, <strong>210</strong> is the wrong term.'
         }
       ],
       inequality: [
         {
-          q: "Statements: P ≥ Q > R = S; T < R ≤ U<br>Conclusions: <br>I. P > T <br>II. U ≥ S",
-          options: ["Only Conclusion I is true", "Only Conclusion II is true", "Both I and II are true", "Neither is true"],
+          q: 'Statements: P ≥ Q > R = S; T < R ≤ U<br><br>Conclusions:<br>I. P > T<br>II. U ≥ S',
+          options: ['Only Conclusion I is true', 'Only Conclusion II is true', 'Both I and II are true', 'Neither is true'],
           correct: 2,
-          solution: "Combining: P ≥ Q > R > T ⇒ P > T (True). Also U ≥ R = S ⇒ U ≥ S (True). Both conclusions I and II are true."
+          solution: 'Combining the relations: P ≥ Q > R > T ⇒ P > T (True). Also U ≥ R = S ⇒ U ≥ S (True). Both conclusions I and II follow.'
         }
       ],
       banking_ga: [
         {
-          q: "Which committee recommended the establishment of Regional Rural Banks (RRBs) in India?",
-          options: ["Narasimham Working Group (1975)", "Raghuram Rajan Committee", "Urjit Patel Committee", "Hilton Young Commission"],
+          q: 'Which committee recommended the establishment of Regional Rural Banks (RRBs) in India?',
+          options: ['Narasimham Working Group (1975)', 'Raghuram Rajan Committee', 'Urjit Patel Committee', 'Hilton Young Commission'],
           correct: 0,
-          solution: "RRBs were established based on the recommendations of the <strong>Narasimham Working Group (1975)</strong> under the RRB Act, 1976."
+          solution: 'RRBs were established based on the recommendations of the <strong>Narasimham Working Group (1975)</strong> under the RRB Act, 1976.'
         },
         {
-          q: "What is the maximum FDI limit permitted under the automatic route in Private Sector Banking in India?",
-          options: ["49%", "74%", "100%", "26%"],
+          q: 'What is the maximum FDI limit permitted in Private Sector Banking in India (combining Automatic and Government routes)?',
+          options: ['49%', '74%', '100%', '26%'],
           correct: 1,
-          solution: "In Private Sector Banks, FDI is permitted up to <strong>74%</strong> (up to 49% through Automatic Route, and beyond 49% up to 74% via Government Approval Route)."
+          solution: 'In Private Sector Banks, FDI is permitted up to <strong>74%</strong> (up to 49% via Automatic Route, and beyond 49% up to 74% via Government Approval Route).'
         }
       ],
       english: [
         {
           q: "Find the part with the grammatical error:<br><em>'Neither the branch manager (A) / nor the clerical staff (B) / were aware about (C) / the newly revised interest guidelines (D).'</em>",
-          options: ["Part A", "Part B", "Part C (were aware about → aware of)", "Part D"],
+          options: ['Part A', 'Part B', 'Part C (aware about → aware of)', 'Part D'],
           correct: 2,
-          solution: "The adjective 'aware' is followed by the preposition 'of', not 'about'. The correct phrasing is 'were aware of the newly revised...'"
+          solution: "The adjective 'aware' takes the preposition 'of', not 'about'. The correct phrasing is 'were aware of the newly revised...'."
         }
       ]
     };
 
-    let currentQ = null;
-
     function generateQuestion(topic) {
-      const list = questionBank[topic] || questionBank['syllogism'];
+      const list = questionBank[topic] || questionBank.syllogism;
       currentQ = list[Math.floor(Math.random() * list.length)];
 
-      document.getElementById('aiQuestionTopic').innerText = "Topic: " + topic.toUpperCase().replace('_', ' ');
+      document.querySelectorAll('.topic-btn').forEach(btn => {
+        if (btn.dataset.topic === topic) {
+          btn.className = 'topic-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium transition';
+        } else {
+          btn.className = 'topic-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition border border-slate-700';
+        }
+      });
+
+      document.getElementById('aiQuestionTopic').textContent = 'Topic: ' + topic.toUpperCase().replace('_', ' ');
       document.getElementById('aiQuestionText').innerHTML = currentQ.q;
 
       const optionsDiv = document.getElementById('aiOptionsList');
       optionsDiv.innerHTML = '';
-      optionsDiv.classList.remove('hidden');
 
       currentQ.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
-        btn.className = "w-full text-left p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs transition flex items-center justify-between";
-        btn.innerHTML = `<span><strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}</span>`;
-        btn.onclick = () => checkAnswer(idx, btn);
+        btn.type = 'button';
+        btn.className = 'w-full text-left p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs transition flex items-center justify-between';
+        btn.innerHTML = `<span><strong>${String.fromCharCode(65 + idx)}.</strong> ${escapeHtml(opt)}</span>`;
+        btn.addEventListener('click', () => checkAnswer(idx, btn));
         optionsDiv.appendChild(btn);
       });
 
@@ -574,19 +924,16 @@
           b.classList.add('bg-emerald-950', 'border-emerald-500', 'text-emerald-300');
         }
       });
-
       if (selectedIdx !== currentQ.correct) {
         btnElement.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-300');
       }
-
       toggleSolution(true);
     }
 
     function toggleSolution(forceShow = false) {
       const box = document.getElementById('aiSolutionBox');
       const text = document.getElementById('aiSolutionText');
-      text.innerHTML = currentQ ? currentQ.solution : "Select a question first.";
-
+      text.innerHTML = currentQ ? currentQ.solution : 'Select a question first.';
       if (forceShow || box.classList.contains('hidden')) {
         box.classList.remove('hidden');
       } else {
@@ -594,67 +941,47 @@
       }
     }
 
-    function copyQuestion() {
-      if (!currentQ) return;
-      const cleanText = currentQ.q.replace(/<[^>]*>?/gm, '');
-      navigator.clipboard.writeText(cleanText).then(() => alert("Question copied to clipboard!"));
-    }
-
-    // 3. Countdowns Engine (Targets 2026 Timelines)
-    function updateTimers() {
-      const timers = [
-        { id: 'timer-sbi', target: new Date('2026-08-31T23:59:59') },
-        { id: 'timer-rrb-po', target: new Date('2026-11-21T09:00:00') },
-        { id: 'timer-rrb-clerk', target: new Date('2026-12-06T09:00:00') }
-      ];
-
-      const now = new Date();
-
-      timers.forEach(t => {
-        const el = document.getElementById(t.id);
-        if (!el) return;
-
-        const diff = t.target - now;
-        if (diff <= 0) {
-          el.innerHTML = `<div class="col-span-4 text-xs font-bold text-amber-400 py-2">Cycle Active / Completed</div>`;
-          return;
-        }
-
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const mins = Math.floor((diff / (1000 * 60)) % 60);
-        const secs = Math.floor((diff / 1000) % 60);
-
-        el.querySelector('.days').innerText = String(days).padStart(2, '0');
-        el.querySelector('.hours').innerText = String(hours).padStart(2, '0');
-        el.querySelector('.minutes').innerText = String(mins).padStart(2, '0');
-        el.querySelector('.seconds').innerText = String(secs).padStart(2, '0');
-      });
-    }
-    setInterval(updateTimers, 1000);
-    updateTimers();
-
-    // 4. Pomodoro Focus Timer Logic
+    // Pomodoro Focus Timer
     let pomoMinutes = 25;
     let pomoSeconds = 0;
     let pomoInterval = null;
-    let isRunning = false;
+    let isPomoRunning = false;
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
 
     function renderPomoDisplay() {
-      const disp = document.getElementById('timerDisplay');
-      disp.innerText = `${String(pomoMinutes).padStart(2, '0')}:${String(pomoSeconds).padStart(2, '0')}`;
+      document.getElementById('timerDisplay').textContent =
+        `${String(pomoMinutes).padStart(2, '0')}:${String(pomoSeconds).padStart(2, '0')}`;
     }
 
     function startPomodoro() {
-      if (isRunning) return;
-      isRunning = true;
-      document.getElementById('pomoStartBtn').innerText = "Running...";
+      if (isPomoRunning) return;
+      isPomoRunning = true;
+      document.getElementById('pomoStartBtn').textContent = 'Running...';
+      if (pomoInterval) clearInterval(pomoInterval);
       pomoInterval = setInterval(() => {
         if (pomoSeconds === 0) {
           if (pomoMinutes === 0) {
             clearInterval(pomoInterval);
-            isRunning = false;
-            alert("⏰ Time is up! Take a short break or start the next mock test.");
+            isPomoRunning = false;
+            playChime();
+            showToast('Time is up! Take a short break or start your next mock drill.', 'success');
             resetPomodoro(25);
             return;
           }
@@ -668,69 +995,50 @@
     }
 
     function pausePomodoro() {
-      clearInterval(pomoInterval);
-      isRunning = false;
-      document.getElementById('pomoStartBtn').innerText = "Resume";
+      if (pomoInterval) clearInterval(pomoInterval);
+      isPomoRunning = false;
+      document.getElementById('pomoStartBtn').textContent = 'Resume';
     }
 
     function resetPomodoro(mins = 25) {
-      clearInterval(pomoInterval);
-      isRunning = false;
+      if (pomoInterval) clearInterval(pomoInterval);
+      isPomoRunning = false;
       pomoMinutes = mins;
       pomoSeconds = 0;
-      document.getElementById('pomoStartBtn').innerText = "Start";
+      document.getElementById('pomoStartBtn').textContent = 'Start';
       renderPomoDisplay();
     }
 
-    function switchPomoMode(mins, label) {
-      resetPomodoro(mins);
-      document.getElementById('pomodoroMode').innerText = label;
-    }
-
-    // 5. Syllabus Checkbox Progress with LocalStorage
+    // Syllabus Progress Tracker
     function updateProgress() {
       const checkboxes = document.querySelectorAll('.syllabus-check');
-      const total = checkboxes.length;
+      const total = checkboxes.length || 1;
       let checkedCount = 0;
       const state = [];
-
-      checkboxes.forEach((cb, idx) => {
+      checkboxes.forEach(cb => {
         if (cb.checked) checkedCount++;
         state.push(cb.checked);
       });
-
       const percent = Math.round((checkedCount / total) * 100);
       document.getElementById('progressBar').style.width = percent + '%';
-      document.getElementById('progressPercent').innerText = percent + '%';
-
-      localStorage.setItem('bank_syllabus_state', JSON.stringify(state));
+      document.getElementById('progressPercent').textContent = percent + '%';
+      safeStorageSet(STORAGE_KEYS.syllabus, JSON.stringify(state));
     }
 
     function loadSyllabusProgress() {
-      const saved = localStorage.getItem('bank_syllabus_state');
+      const saved = safeStorageGet(STORAGE_KEYS.syllabus);
       if (saved) {
         try {
           const state = JSON.parse(saved);
-          const checkboxes = document.querySelectorAll('.syllabus-check');
-          checkboxes.forEach((cb, idx) => {
-            if (state[idx] !== undefined) cb.checked = state[idx];
+          document.querySelectorAll('.syllabus-check').forEach((cb, idx) => {
+            if (state[idx] !== undefined) cb.checked = Boolean(state[idx]);
           });
-        } catch(e) {}
+        } catch (e) {}
       }
       updateProgress();
     }
 
-    function resetSyllabus() {
-      if (confirm("Reset all marked syllabus topics?")) {
-        localStorage.removeItem('bank_syllabus_state');
-        document.querySelectorAll('.syllabus-check').forEach(cb => cb.checked = false);
-        updateProgress();
-      }
-    }
-
-    // 6. Directory Cards & Modal
-    let currentFilter = 'all';
-
+    // Directory Cards & Modal
     function renderCards() {
       const grid = document.getElementById('examCardsGrid');
       grid.innerHTML = '';
@@ -739,106 +1047,326 @@
         if (currentFilter !== 'all' && exam.cadre !== currentFilter) return;
 
         const card = document.createElement('div');
-        card.className = "bg-slate-900/80 border border-slate-800 hover:border-indigo-500/50 rounded-3xl p-5 space-y-4 transition flex flex-col justify-between shadow-xl cursor-pointer";
-        card.onclick = () => openModal(exam.id);
+        card.className = 'bg-slate-900/80 border border-slate-800 hover:border-indigo-500/50 rounded-3xl p-5 space-y-4 transition flex flex-col justify-between shadow-xl cursor-pointer';
+        card.addEventListener('click', () => openExamModal(exam.id));
         card.innerHTML = `
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${exam.difficultyColor}">${exam.difficulty}</span>
-              <span class="text-xs text-slate-400 font-medium">${exam.cadre} Cadre</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${escapeHtml(exam.difficultyColor)}">${escapeHtml(exam.difficulty)}</span>
+              <span class="text-xs text-slate-400 font-medium">${escapeHtml(exam.cadre)} Cadre</span>
             </div>
             <div>
-              <h3 class="font-display font-bold text-lg text-white">${exam.name}</h3>
-              <p class="text-xs text-indigo-400 font-medium">${exam.body}</p>
+              <h3 class="font-display font-bold text-lg text-white">${escapeHtml(exam.name)}</h3>
+              <p class="text-xs text-indigo-400 font-medium">${escapeHtml(exam.body)}</p>
+            </div>
+            <div class="text-[11px] font-semibold text-amber-300 bg-amber-950/40 border border-amber-800/40 px-2.5 py-1.5 rounded-lg">
+              ${escapeHtml(exam.status)}
             </div>
             <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-slate-800">
-              <div><strong class="text-slate-400">Pay:</strong> ${exam.salary}</div>
-              <div><strong class="text-slate-400">Stages:</strong> ${exam.stages}</div>
+              <div><strong class="text-slate-400">Pay:</strong> ${escapeHtml(exam.salary)}</div>
+              <div><strong class="text-slate-400">Stages:</strong> ${escapeHtml(exam.stages)}</div>
             </div>
           </div>
-          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">Open Study Blueprint &rarr;</span>
-            <span class="text-[11px] text-slate-500">${exam.vacancies}</span>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-400 flex items-center gap-1">Open Blueprint &rarr;</span>
+            <span class="text-[11px] text-slate-500 truncate">${escapeHtml(exam.vacancies)}</span>
           </div>
         `;
         grid.appendChild(card);
       });
     }
 
-    function filterCadre(cadre) {
-      currentFilter = cadre;
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.dataset.filter === cadre) {
-          btn.className = "filter-btn active-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white";
-        } else {
-          btn.className = "filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700";
-        }
-      });
-      renderCards();
-    }
-
-    function openModal(id) {
+    function openExamModal(id) {
       const exam = examData.find(e => e.id === id);
       if (!exam) return;
 
       const content = document.getElementById('modalContent');
       content.innerHTML = `
-        <div class="space-y-1 border-b border-slate-800 pb-3">
+        <div class="space-y-1 border-b border-slate-800 pb-3 pr-8">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${exam.difficultyColor}">${exam.difficulty}</span>
-            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${exam.cadre} Cadre</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${escapeHtml(exam.difficultyColor)}">${escapeHtml(exam.difficulty)}</span>
+            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${escapeHtml(exam.cadre)} Cadre</span>
           </div>
-          <h2 class="text-2xl font-display font-bold text-white">${exam.name}</h2>
-          <p class="text-xs text-indigo-400">${exam.body}</p>
+          <h2 class="text-2xl font-display font-bold text-white">${escapeHtml(exam.name)}</h2>
+          <p class="text-xs text-indigo-400">${escapeHtml(exam.body)} &bull; ${escapeHtml(exam.status)}</p>
         </div>
 
         <div class="bg-indigo-950/40 border border-indigo-500/30 p-4 rounded-2xl space-y-1.5 text-xs">
           <span class="font-bold text-indigo-300 uppercase tracking-wide block">Strategic Prep Roadmap</span>
-          <p class="text-slate-200 leading-relaxed">${exam.studyStrategy}</p>
+          <p class="text-slate-200 leading-relaxed">${escapeHtml(exam.studyStrategy)}</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
             <span class="text-slate-500 font-semibold block">Selection Flow</span>
-            <span class="text-slate-200 mt-1 block">${exam.stages}</span>
+            <span class="text-slate-200 mt-1 block">${escapeHtml(exam.stages)}</span>
           </div>
           <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
             <span class="text-slate-500 font-semibold block">Starting Pay</span>
-            <span class="text-emerald-400 font-bold mt-1 block">${exam.salary}</span>
+            <span class="text-emerald-400 font-bold mt-1 block">${escapeHtml(exam.salary)}</span>
           </div>
         </div>
 
         <div class="space-y-1.5 text-xs">
           <h4 class="font-bold text-white text-sm">High-Yield Priority Topics</h4>
-          <p class="text-slate-300 leading-relaxed bg-slate-950 p-3 rounded-xl border border-slate-800">${exam.highYieldTopics}</p>
+          <p class="text-slate-300 leading-relaxed bg-slate-950 p-3 rounded-xl border border-slate-800">${escapeHtml(exam.highYieldTopics)}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-800 flex justify-between items-center">
-          <a href="${exam.link}" target="_blank" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold text-xs transition">Go to Official Careers Portal &rarr;</a>
-          <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-semibold text-xs transition">Close</button>
+          <a href="${escapeHtml(exam.link)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold text-xs transition">Official Careers Portal &rarr;</a>
+          <button type="button" id="modalFooterCloseBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-semibold text-xs transition">Close</button>
         </div>
       `;
 
+      document.getElementById('modalFooterCloseBtn').addEventListener('click', closeExamModal);
       const modal = document.getElementById('examModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function closeModal() {
+    function closeExamModal() {
       const modal = document.getElementById('examModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    window.onclick = function(e) {
-      const modal = document.getElementById('examModal');
-      if (e.target === modal) closeModal();
+    // Sync & Manage Dates Modal
+    function openSyncModal(defaultTab = 'remote') {
+      const savedUrl = safeStorageGet(STORAGE_KEYS.syncUrl) || '';
+      document.getElementById('syncUrlInput').value = savedUrl;
+      switchSyncTab(defaultTab);
+      renderEditableTimers();
+      const modal = document.getElementById('syncModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    // Init App
+    function closeSyncModal() {
+      const modal = document.getElementById('syncModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchSyncTab(tab) {
+      const isRemote = tab === 'remote';
+      document.getElementById('panelRemoteSync').classList.toggle('hidden', !isRemote);
+      document.getElementById('panelManageTimers').classList.toggle('hidden', isRemote);
+      document.getElementById('tabRemoteSync').className = isRemote
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      document.getElementById('tabManageTimers').className = !isRemote
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+    }
+
+    function renderEditableTimers() {
+      const list = document.getElementById('editableTimersList');
+      list.innerHTML = '';
+      if (countdowns.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500">No countdowns yet. Add one above.</p>';
+        return;
+      }
+      countdowns.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <span class="font-semibold text-white block truncate">${escapeHtml(item.title)}</span>
+            <span class="text-slate-400 text-[11px]">${escapeHtml(item.badge)} &bull; ${escapeHtml(item.displayDate)}</span>
+          </div>
+          <button type="button" class="delete-timer-btn shrink-0 px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50 text-[11px] font-semibold">Remove</button>
+        `;
+        row.querySelector('.delete-timer-btn').addEventListener('click', () => {
+          countdowns = countdowns.filter(c => c.id !== item.id);
+          persistCustomData();
+          renderCountdowns();
+          renderEditableTimers();
+          showToast('Countdown removed.', 'info');
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function getExportJsonString() {
+      return JSON.stringify({
+        updatedAt: new Date().toISOString(),
+        countdowns,
+        exams: examData
+      }, null, 2);
+    }
+
+    // Wire Up All Event Listeners
+    document.getElementById('openSyncModalBtn').addEventListener('click', () => openSyncModal('remote'));
+    document.getElementById('editDatesQuickBtn').addEventListener('click', () => openSyncModal('timers'));
+    document.getElementById('syncNowQuickBtn').addEventListener('click', () => {
+      const savedUrl = safeStorageGet(STORAGE_KEYS.syncUrl);
+      if (savedUrl) {
+        syncFromRemoteUrl(savedUrl, false);
+      } else {
+        openSyncModal('remote');
+        showToast('Paste a public JSON URL to enable 1-click remote syncing.', 'info');
+      }
+    });
+
+    document.getElementById('closeExamModalBtn').addEventListener('click', closeExamModal);
+    document.getElementById('closeSyncModalBtn').addEventListener('click', closeSyncModal);
+    document.getElementById('tabRemoteSync').addEventListener('click', () => switchSyncTab('remote'));
+    document.getElementById('tabManageTimers').addEventListener('click', () => switchSyncTab('timers'));
+
+    document.getElementById('examModal').addEventListener('click', e => {
+      if (e.target.id === 'examModal') closeExamModal();
+    });
+    document.getElementById('syncModal').addEventListener('click', e => {
+      if (e.target.id === 'syncModal') closeSyncModal();
+    });
+
+    document.getElementById('saveAndSyncBtn').addEventListener('click', async () => {
+      const url = document.getElementById('syncUrlInput').value.trim();
+      safeStorageSet(STORAGE_KEYS.syncUrl, url);
+      await syncFromRemoteUrl(url, false);
+    });
+
+    document.getElementById('clearSyncUrlBtn').addEventListener('click', () => {
+      safeStorageRemove(STORAGE_KEYS.syncUrl);
+      safeStorageRemove(STORAGE_KEYS.lastSynced);
+      document.getElementById('syncUrlInput').value = '';
+      updateSyncIndicators('Verified Data: Dec 2026', false);
+      showToast('Disconnected remote feed.', 'info');
+    });
+
+    document.getElementById('resetAllDataBtn').addEventListener('click', () => {
+      safeStorageRemove(STORAGE_KEYS.customData);
+      safeStorageRemove(STORAGE_KEYS.lastSynced);
+      countdowns = JSON.parse(JSON.stringify(DEFAULT_COUNTDOWNS));
+      examData = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+      renderCountdowns();
+      renderCards();
+      renderEditableTimers();
+      updateSyncIndicators('Verified Data: Dec 2026', false);
+      showToast('Restored verified Dec 2026 defaults.', 'success');
+    });
+
+    document.getElementById('downloadJsonTemplateBtn').addEventListener('click', () => {
+      const blob = new Blob([getExportJsonString()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'exams.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded exams.json template!', 'success');
+    });
+
+    document.getElementById('copyJsonTemplateBtn').addEventListener('click', () => {
+      copyTextToClipboard(getExportJsonString(), 'Copied exams.json schema to clipboard!');
+    });
+
+    document.getElementById('addTimerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('newTimerTitle').value.trim();
+      const badge = document.getElementById('newTimerBadge').value.trim();
+      const rawDate = document.getElementById('newTimerDate').value;
+      const link = document.getElementById('newTimerLink').value.trim() || 'https://www.ibps.in';
+      if (!title || !badge || !rawDate) return;
+
+      const parsed = new Date(rawDate);
+      const displayDate = parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const accents = ['amber', 'indigo', 'teal'];
+
+      countdowns.push({
+        id: 'custom-' + Date.now(),
+        title,
+        badge,
+        displayDate,
+        targetIso: parsed.toISOString(),
+        accent: accents[countdowns.length % accents.length],
+        link
+      });
+
+      persistCustomData();
+      renderCountdowns();
+      renderEditableTimers();
+      e.target.reset();
+      showToast(`Added countdown for ${title}!`, 'success');
+    });
+
+    // Topic buttons
+    document.querySelectorAll('.topic-btn').forEach(btn => {
+      btn.addEventListener('click', () => generateQuestion(btn.dataset.topic));
+    });
+    document.getElementById('showSolutionBtn').addEventListener('click', () => toggleSolution(false));
+    document.getElementById('copyQuestionBtn').addEventListener('click', () => {
+      if (!currentQ) return;
+      const cleanText = currentQ.q.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+      copyTextToClipboard(cleanText, 'Question copied to clipboard!');
+    });
+
+    // Pomodoro buttons
+    document.getElementById('pomoStartBtn').addEventListener('click', startPomodoro);
+    document.getElementById('pomoPauseBtn').addEventListener('click', pausePomodoro);
+    document.getElementById('pomoResetBtn').addEventListener('click', () => resetPomodoro(25));
+    document.querySelectorAll('.pomo-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.dataset.pomoMins) || 25;
+        const label = btn.dataset.pomoLabel || '25m Study';
+        resetPomodoro(mins);
+        document.getElementById('pomodoroMode').textContent = label;
+      });
+    });
+
+    // Syllabus checkboxes & inline reset confirmation
+    document.querySelectorAll('.syllabus-check').forEach(cb => {
+      cb.addEventListener('change', updateProgress);
+    });
+    document.getElementById('syllabusResetBtn').addEventListener('click', () => {
+      document.getElementById('syllabusResetBtn').classList.add('hidden');
+      document.getElementById('syllabusConfirmResetBtn').classList.remove('hidden');
+      document.getElementById('syllabusCancelResetBtn').classList.remove('hidden');
+    });
+    document.getElementById('syllabusCancelResetBtn').addEventListener('click', () => {
+      document.getElementById('syllabusResetBtn').classList.remove('hidden');
+      document.getElementById('syllabusConfirmResetBtn').classList.add('hidden');
+      document.getElementById('syllabusCancelResetBtn').classList.add('hidden');
+    });
+    document.getElementById('syllabusConfirmResetBtn').addEventListener('click', () => {
+      safeStorageRemove(STORAGE_KEYS.syllabus);
+      document.querySelectorAll('.syllabus-check').forEach(cb => { cb.checked = false; });
+      updateProgress();
+      document.getElementById('syllabusResetBtn').classList.remove('hidden');
+      document.getElementById('syllabusConfirmResetBtn').classList.add('hidden');
+      document.getElementById('syllabusCancelResetBtn').classList.add('hidden');
+      showToast('Syllabus tracker reset.', 'info');
+    });
+
+    // Directory cadre filters
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = b.dataset.filter === currentFilter
+            ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+            : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700';
+        });
+        renderCards();
+      });
+    });
+
+    // Initialize Application
+    loadSavedCustomData();
+    renderCountdowns();
     renderCards();
     loadSyllabusProgress();
     generateQuestion('syllogism');
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(tickCountdowns, 1000);
+
+    // Auto-sync on load if user previously saved a remote JSON URL
+    const existingSyncUrl = safeStorageGet(STORAGE_KEYS.syncUrl);
+    if (existingSyncUrl) {
+      syncFromRemoteUrl(existingSyncUrl, true);
+    }
   </script>
 </body>
 </html>
